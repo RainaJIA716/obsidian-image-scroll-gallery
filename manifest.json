@@ -1,0 +1,10 @@
+{
+  "id": "image-scroll-gallery",
+  "name": "Image Scroll Gallery",
+  "version": "1.0.0",
+  "minAppVersion": "1.5.7",
+  "description": "Render a group of images as one horizontal scrolling strip instead of a tall vertical stack, with upload, paste, drag to reorder and a full-screen viewer.",
+  "author": "RainaJIA716",
+  "authorUrl": "https://github.com/RainaJIA716",
+  "isDesktopOnly": false
+}
