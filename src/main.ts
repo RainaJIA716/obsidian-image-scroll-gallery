@@ -1,4 +1,12 @@
-import { Editor, MarkdownView, Plugin, PluginSettingTab, Setting } from "obsidian";
+import {
+	Editor,
+	MarkdownView,
+	Plugin,
+	PluginSettingTab,
+	Setting,
+	SettingDefinitionItem,
+	requireApiVersion,
+} from "obsidian";
 import { FENCE, parseItem } from "./block";
 import { registerRenameSync } from "./rename";
 
@@ -49,7 +57,8 @@ export default class ImageScrollGalleryPlugin extends Plugin {
 	}
 
 	async loadSettings(): Promise<void> {
-		this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
+		const saved = (await this.loadData()) as Partial<GallerySettings> | null;
+		this.settings = { ...DEFAULT_SETTINGS, ...(saved ?? {}) };
 	}
 
 	async saveSettings(): Promise<void> {
@@ -62,7 +71,43 @@ class GallerySettingTab extends PluginSettingTab {
 		super(plugin.app, plugin);
 	}
 
+	/**
+	 * Obsidian 1.13 renders settings from this, which also puts them in the
+	 * settings search. `display()` below stays for older versions.
+	 */
+	getSettingDefinitions(): SettingDefinitionItem[] {
+		return [
+			{
+				name: "Gallery height",
+				desc: "Height of the strip in pixels. A single gallery can override this with a `height:` line.",
+				control: { type: "slider", key: "height", min: 120, max: 640, step: 10 },
+			},
+			{
+				name: "Gap between images",
+				desc: "In pixels.",
+				control: { type: "slider", key: "gap", min: 0, max: 40, step: 2 },
+			},
+			{
+				name: "Show scroll arrows",
+				desc: "Buttons on either end of the strip. Pointer devices only.",
+				control: { type: "toggle", key: "showArrows" },
+			},
+			{
+				name: "Snap to images",
+				desc: "Line each image up with the left edge while scrolling.",
+				control: { type: "toggle", key: "snap" },
+			},
+			{
+				name: "Rounded corners",
+				control: { type: "toggle", key: "rounded" },
+			},
+		];
+	}
+
 	display(): void {
+		// 1.13+ has already rendered the declarative definitions above.
+		if (requireApiVersion("1.13.0")) return;
+
 		const { containerEl } = this;
 		containerEl.empty();
 
@@ -73,7 +118,6 @@ class GallerySettingTab extends PluginSettingTab {
 				s
 					.setLimits(120, 640, 10)
 					.setValue(this.plugin.settings.height)
-					.setDynamicTooltip()
 					.onChange(async (v) => {
 						this.plugin.settings.height = v;
 						await this.plugin.saveSettings();
@@ -87,7 +131,6 @@ class GallerySettingTab extends PluginSettingTab {
 				s
 					.setLimits(0, 40, 2)
 					.setValue(this.plugin.settings.gap)
-					.setDynamicTooltip()
 					.onChange(async (v) => {
 						this.plugin.settings.gap = v;
 						await this.plugin.saveSettings();

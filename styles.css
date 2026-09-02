@@ -1,14 +1,18 @@
 /* Image Scroll Gallery */
 
+/* The file picker's input, kept out of the layout without an inline style. */
+.isg-file-input {
+	display: none;
+}
+
 /* ---- the strip ---- */
 
 .isg-strip {
 	display: flex;
-	column-gap: var(--isg-gap);
+	gap: var(--isg-gap);
 	align-items: stretch;
 	overflow-x: auto;
 	overflow-y: hidden;
-	scrollbar-width: thin;
 	overscroll-behavior-x: contain;
 	padding-bottom: 4px;
 }

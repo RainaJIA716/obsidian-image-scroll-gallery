@@ -1,4 +1,4 @@
-import { App, FileSystemAdapter, TFile } from "obsidian";
+import { App, FileSystemAdapter, TFile, requestUrl } from "obsidian";
 
 const MIME: Record<string, string> = {
 	png: "image/png",
@@ -21,7 +21,7 @@ async function toPng(blob: Blob): Promise<Blob | null> {
 		img.src = url;
 		await img.decode();
 
-		const canvas = document.createElement("canvas");
+		const canvas = createEl("canvas");
 		canvas.width = img.naturalWidth;
 		canvas.height = img.naturalHeight;
 		const ctx = canvas.getContext("2d");
@@ -50,7 +50,8 @@ export async function copyImage(app: App, file: TFile | null, src: string): Prom
 			const bytes = await app.vault.readBinary(file);
 			blob = new Blob([bytes], { type: MIME[file.extension.toLowerCase()] ?? "image/png" });
 		} else {
-			blob = await (await fetch(src)).blob();
+			const res = await requestUrl({ url: src });
+			blob = new Blob([res.arrayBuffer], { type: res.headers["content-type"] ?? "image/png" });
 		}
 	} catch (e) {
 		console.error("Image Scroll Gallery: could not read image", e);

@@ -1,4 +1,4 @@
-import { App, FuzzySuggestModal, Notice, TFile, moment } from "obsidian";
+import { App, FuzzySuggestModal, Notice, TFile } from "obsidian";
 import { GalleryItem, parseItem, wikiItem } from "./block";
 
 import { IMAGE_EXTS } from "./settings";
@@ -16,11 +16,6 @@ export function itemForFile(app: App, file: TFile, sourcePath: string): GalleryI
  */
 export function itemsForFiles(app: App, files: TFile[], sourcePath: string): GalleryItem[] {
 	return files.map((f) => itemForFile(app, f, sourcePath));
-}
-
-function extOf(name: string): string {
-	const i = name.lastIndexOf(".");
-	return i < 0 ? "" : name.slice(i + 1).toLowerCase();
 }
 
 /**
@@ -52,7 +47,9 @@ export async function saveImages(
 
 function nameFor(blob: Blob, fallbackIndex: number): string {
 	const type = blob.type.split("/")[1] ?? "png";
-	const stamp = moment().format("YYYYMMDD-HHmmss");
+	const d = new Date();
+	const p = (n: number, w = 2) => String(n).padStart(w, "0");
+	const stamp = `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
 	return `Pasted image ${stamp}${fallbackIndex ? "-" + fallbackIndex : ""}.${type === "jpeg" ? "jpg" : type}`;
 }
 
@@ -62,7 +59,9 @@ export function pickFromDisk(app: App, sourcePath: string): Promise<TFile[]> {
 		const input = createEl("input", { type: "file" });
 		input.accept = "image/*";
 		input.multiple = true;
-		input.style.display = "none";
+		// Hidden through CSS rather than an inline style, which the plugin
+		// review flags as a static style assignment.
+		input.addClass("isg-file-input");
 		document.body.appendChild(input);
 
 		let settled = false;

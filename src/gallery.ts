@@ -53,8 +53,7 @@ export function renderGallery(
 	const resolved = doc.items.map((i) => resolve(app, i, ctx.sourcePath));
 
 	const wrap = el.createDiv({ cls: "isg-wrap" });
-	wrap.style.setProperty("--isg-h", `${height}px`);
-	wrap.style.setProperty("--isg-gap", `${settings.gap}px`);
+	wrap.setCssProps({ "--isg-h": `${height}px`, "--isg-gap": `${settings.gap}px` });
 	wrap.toggleClass("isg-rounded", settings.rounded);
 	// Focusable so the keyboard paste fallback has somewhere to land.
 	wrap.tabIndex = 0;
@@ -100,13 +99,18 @@ export function renderGallery(
 			// discoverable, and on touch there is no hover at all.
 			const tools = item.createDiv({ cls: "isg-item-tools" });
 
-			const tool = (icon: string, label: string, off: boolean, run: () => void) => {
+			const tool = (
+				icon: string,
+				label: string,
+				off: boolean,
+				run: () => void | Promise<void>,
+			) => {
 				const btn = tools.createDiv({ cls: "isg-tool", attr: { "aria-label": label } });
 				setIcon(btn, icon);
 				btn.toggleClass("isg-tool-off", off);
 				btn.addEventListener("click", (e) => {
 					e.stopPropagation();
-					if (!off) run();
+					if (!off) void run();
 				});
 				return btn;
 			};
@@ -189,13 +193,14 @@ export function renderGallery(
 	] as const;
 
 	{
-		wrap.addEventListener("paste", async (e: ClipboardEvent) => {
+		const onPasteEvent = async (e: ClipboardEvent) => {
 			const files = await imagesFromPasteEvent(app, ctx.sourcePath, e);
 			if (!files.length) return;
 			e.preventDefault();
 			wrap.removeClass("isg-awaiting-paste");
 			await addFiles(files);
-		});
+		};
+		wrap.addEventListener("paste", (e: ClipboardEvent) => void onPasteEvent(e));
 	}
 
 	/* ---------- toolbar ---------- */
