@@ -40,6 +40,7 @@ three ways to add images:
 | Enlarge | Click an image for a full-screen viewer; ← → to move, Escape to close |
 | Reorder | Hover an image for ‹ › buttons, or drag it — on touch, press and hold first. The strip stays where it was and keeps the moved image in view |
 | Copy | The copy button puts the image on the clipboard as a bitmap, ready to paste into anything |
+| Show in Finder | The folder button opens the image's location in Finder or Explorer. Desktop only |
 | Remove | The bin button on the image. This drops the line from the gallery — **your image file is untouched** |
 
 ## Gallery options

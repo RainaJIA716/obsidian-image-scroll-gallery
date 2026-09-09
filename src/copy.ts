@@ -96,3 +96,28 @@ function copyViaElectron(app: App, file: TFile | null): boolean {
 		return false;
 	}
 }
+
+/**
+ * Show the image in Finder / Explorer.
+ *
+ * The path comes from the vault adapter rather than `fs`, which the plugin
+ * review flags as direct filesystem access. Desktop only: there is no file
+ * manager to hand off to on mobile, and no Electron shell either.
+ */
+export function revealImage(app: App, file: TFile | null): boolean {
+	if (!file) return false;
+	const adapter = app.vault.adapter;
+	if (!(adapter instanceof FileSystemAdapter)) return false;
+
+	try {
+		const req = (window as unknown as { require?: (m: string) => unknown }).require;
+		const electron = req?.("electron") as { shell?: { showItemInFolder(path: string): void } };
+		if (!electron?.shell) return false;
+		// showItemInFolder is harmless when the path is gone, so no existence check.
+		electron.shell.showItemInFolder(adapter.getFullPath(file.path));
+		return true;
+	} catch (e) {
+		console.error("Image Scroll Gallery: could not reveal the image", e);
+		return false;
+	}
+}

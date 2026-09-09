@@ -7,7 +7,7 @@ import {
 	pasteFromClipboard,
 	pickFromDisk,
 } from "./add";
-import { copyImage } from "./copy";
+import { copyImage, revealImage } from "./copy";
 import { Lightbox, LightboxSlide } from "./lightbox";
 import { enableReorder } from "./reorder";
 import { GallerySettings } from "./settings";
@@ -136,6 +136,15 @@ export function renderGallery(
 					new Notice("Could not copy this image to the clipboard.");
 				}
 			});
+			// No file manager to hand off to on mobile, so the button stays away.
+			if (Platform.isDesktopApp) {
+				tool("folder-open", "Show in system explorer", !r.file, () => {
+					if (!revealImage(app, r.file)) {
+						new Notice("Could not show this image in your file manager.");
+					}
+				});
+			}
+
 			tool("trash-2", "Remove from gallery", false, async () => {
 				// Nothing to follow after a removal - just hold the viewport still.
 				if (await edit((d) => void d.items.splice(index, 1))) {
