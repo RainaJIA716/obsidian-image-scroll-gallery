@@ -1,5 +1,35 @@
 # Changelog
 
+## 1.1.1
+
+Pasting or uploading into a gallery right after editing the note no longer puts
+the image below the gallery, and Cmd/Ctrl+Z now undoes the gallery edit.
+
+### Images land inside the gallery
+
+- **Before:** edit the note - add a property, say - and click Paste or Upload
+  before Obsidian has saved. The image went in a few lines too low, outside the
+  gallery, and Obsidian reported the note "modified externally".
+- **Why:** the gallery's position was counted in the editor's text, which held
+  the unsaved edit, but the image was written into the file on disk, which did
+  not. An empty gallery has nothing to compare against, so the check that should
+  have caught it passed.
+- **Now:** in the editor, the gallery is edited through the editor itself, using
+  the same text its position came from. Both fences must also still be where
+  they were, or nothing is written.
+
+### Undo
+
+- Gallery edits made in the editor are ordinary editor changes, so Cmd/Ctrl+Z
+  takes them back.
+- The gallery images property is updated through the editor too, outside the
+  undo history: undo reverts the gallery edit, not the property that follows it.
+
+### Smaller fixes
+
+- A gallery inside an embedded note is edited in that note, never in the note
+  that embeds it.
+
 ## 1.1.0
 
 Gallery images can now show up as Bases card covers, in backlinks and in the

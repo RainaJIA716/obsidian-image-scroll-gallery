@@ -1,9 +1,9 @@
-import { App, Notice, Plugin, TFile } from "obsidian";
-import { FENCE, parseItem } from "./block";
+import { Transaction } from "@codemirror/state";
+import type { EditorView } from "@codemirror/view";
+import { App, MarkdownView, Notice, Plugin, TFile, getFrontMatterInfo, parseYaml, stringifyYaml } from "obsidian";
+import { FENCE, FENCE_CLOSE, FENCE_OPEN, parseItem } from "./block";
 import { GallerySettings } from "./settings";
 
-const FENCE_OPEN = new RegExp("^\\s*(?:```|~~~)\\s*" + FENCE + "\\s*$");
-const FENCE_CLOSE = /^\s*(?:```|~~~)\s*$/;
 
 /**
  * Mirror every gallery image into a list property, as `[[links]]`.
@@ -30,6 +30,53 @@ export function registerPropertySync(plugin: Plugin, settings: () => GallerySett
 			void syncNote(plugin.app, file, key, data);
 		}),
 	);
+}
+
+/** The CodeMirror view editing `file`, when it is open in an editing view. */
+function openEditor(app: App, file: TFile): EditorView | null {
+	for (const leaf of app.workspace.getLeavesOfType("markdown")) {
+		const view = leaf.view;
+		if (!(view instanceof MarkdownView) || view.file !== file || view.getMode() !== "source") continue;
+		const cm = (view.editor as unknown as { cm?: EditorView }).cm;
+		if (cm) return cm;
+	}
+	return null;
+}
+
+/**
+ * Set the property through the open editor. Writing the file instead makes
+ * Obsidian merge it into the editor, which can misplace lines when the editor
+ * holds unsaved edits, and puts the merge on top of the undo stack - Cmd+Z
+ * would take back the property instead of the gallery edit. Kept out of the
+ * undo history: the property follows the gallery, it is not an edit of its own.
+ */
+function syncInEditor(cm: EditorView, key: string, next: string[]): boolean {
+	const text = cm.state.doc.toString();
+	const info = getFrontMatterInfo(text);
+	let fm: Record<string, unknown> = {};
+	if (info.exists) {
+		try {
+			const parsed: unknown = parseYaml(info.frontmatter);
+			if (parsed && typeof parsed === "object") fm = parsed as Record<string, unknown>;
+		} catch {
+			return false; // Broken YAML is the user's to fix; leave it alone.
+		}
+	}
+
+	if (next.length === 0) {
+		if (!(key in fm)) return false;
+		delete fm[key];
+	} else {
+		if (same(fm[key], next)) return false;
+		fm[key] = next;
+	}
+
+	const insert = Object.keys(fm).length ? `---\n${stringifyYaml(fm)}---\n` : "";
+	cm.dispatch({
+		changes: { from: 0, to: info.exists ? info.contentStart : 0, insert },
+		annotations: Transaction.addToHistory.of(false),
+	});
+	return true;
 }
 
 /** Gallery images in document order, without repeats, as property values. */
@@ -78,6 +125,10 @@ function same(current: unknown, next: string[]): boolean {
  * over from a gallery that was removed is taken out.
  */
 export async function syncNote(app: App, file: TFile, key: string, text?: string): Promise<boolean> {
+	const cm = openEditor(app, file);
+	// The editor's text is the newest version of the note, saved or not.
+	if (cm) return syncInEditor(cm, key, galleryValues(app, file.path, cm.state.doc.toString()));
+
 	const data = text ?? (await app.vault.cachedRead(file));
 	const next = galleryValues(app, file.path, data);
 	const current: unknown = app.metadataCache.getFileCache(file)?.frontmatter?.[key];

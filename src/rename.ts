@@ -1,9 +1,7 @@
 import { App, Plugin, TAbstractFile, TFile } from "obsidian";
-import { FENCE, parseItem } from "./block";
+import { FENCE, FENCE_CLOSE, FENCE_OPEN, parseItem } from "./block";
 import { IMAGE_EXTS } from "./settings";
 
-const FENCE_OPEN = new RegExp("^\\s*(?:```|~~~)\\s*" + FENCE + "\\s*$");
-const FENCE_CLOSE = /^\s*(?:```|~~~)\s*$/;
 
 /** Debounce window: pasting several images fires a burst of renames. */
 const BATCH_MS = 300;

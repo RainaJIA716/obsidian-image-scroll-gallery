@@ -1,6 +1,8 @@
-import { App, MarkdownPostProcessorContext, Notice, TFile } from "obsidian";
+import { App, MarkdownPostProcessorContext, MarkdownView, Notice, TFile } from "obsidian";
 
 export const FENCE = "gallery";
+export const FENCE_OPEN = new RegExp("^\\s*(?:```|~~~)\\s*" + FENCE + "\\s*$");
+export const FENCE_CLOSE = /^\s*(?:```|~~~)\s*$/;
 
 export type ItemKind = "wiki" | "md" | "url";
 
@@ -88,19 +90,30 @@ export function wikiItem(linkpath: string): GalleryItem {
 }
 
 /**
+ * The Markdown view that shows `el` as part of its own note, or null. A gallery
+ * inside an embedded note (`![[other note]]`) belongs to that other note, not to
+ * the view around it, so it does not count.
+ */
+function hostView(app: App, el: HTMLElement): MarkdownView | null {
+	let found: MarkdownView | null = null;
+	app.workspace.iterateAllLeaves((leaf) => {
+		if (found || !(leaf.view instanceof MarkdownView) || !leaf.view.file) return;
+		if (!leaf.view.containerEl.contains(el)) return;
+		const embed = el.closest(".markdown-embed, .internal-embed");
+		if (embed && leaf.view.containerEl.contains(embed)) return;
+		found = leaf.view;
+	});
+	return found;
+}
+
+/**
  * The note this gallery sits in, right now. `ctx.sourcePath` is fixed when the
  * block is rendered, and Live Preview keeps the rendered block when the note is
  * renamed - a note made from a template as "Untitled" and renamed afterwards
  * still reports "Untitled.md". The view that shows `el` always knows its file.
  */
 export function notePath(app: App, el: HTMLElement, ctx: MarkdownPostProcessorContext): string {
-	let found: string | null = null;
-	app.workspace.iterateAllLeaves((leaf) => {
-		if (found) return;
-		const view = leaf.view as { containerEl?: HTMLElement; file?: TFile | null };
-		if (view.file instanceof TFile && view.containerEl?.contains(el)) found = view.file.path;
-	});
-	return found ?? ctx.sourcePath;
+	return hostView(app, el)?.file?.path ?? ctx.sourcePath;
 }
 
 /** The note file, or null with a Notice when it cannot be found. */
@@ -138,18 +151,49 @@ export async function mutateBlock(
 	fn(doc);
 	const body = serializeGallery(doc);
 
-	let stale = false;
-	await app.vault.process(file, (data) => {
-		const lines = data.split("\n");
-		// The fences are lineStart/lineEnd; the body is what sits between them.
+	const replace = (lines: string[]): string[] | null => {
+		// Both fences must still be where the section info says. An empty
+		// gallery has an empty body, which any run of blank lines would match,
+		// so the body comparison alone cannot tell a moved block from this one.
+		if (!FENCE_OPEN.test(lines[info.lineStart] ?? "")) return null;
+		if (!FENCE_CLOSE.test(lines[info.lineEnd] ?? "")) return null;
 		const current = lines.slice(info.lineStart + 1, info.lineEnd).join("\n");
-		if (current.trim() !== source.trim()) {
-			stale = true;
-			return data;
+		if (current.trim() !== source.trim()) return null;
+		return body ? body.split("\n") : [];
+	};
+
+	let stale = false;
+	const view = hostView(app, el);
+	// Reading view renders the saved file, and editing its hidden editor does
+	// not reach the disk, so it keeps writing the file directly below.
+	if (view && view.file === file && view.getMode() === "source") {
+		// In the editor the section info counts lines in the editor's text,
+		// which may hold edits that are not saved yet - a property just added,
+		// say. Writing those line numbers into the file on disk put the image
+		// below the gallery. Edit the text they came from instead; it is also
+		// undoable.
+		const editor = view.editor;
+		const next = replace(editor.getValue().split("\n"));
+		if (next === null) stale = true;
+		else {
+			const text = next.length ? next.join("\n") + "\n" : "";
+			editor.replaceRange(text, { line: info.lineStart + 1, ch: 0 }, { line: info.lineEnd, ch: 0 });
+			// Write it out now rather than on the editor's own delay, so the file -
+			// and the gallery property that follows it - catches up straight away.
+			await view.save();
 		}
-		lines.splice(info.lineStart + 1, info.lineEnd - info.lineStart - 1, ...(body ? body.split("\n") : []));
-		return lines.join("\n");
-	});
+	} else {
+		await app.vault.process(file, (data) => {
+			const lines = data.split("\n");
+			const next = replace(lines);
+			if (next === null) {
+				stale = true;
+				return data;
+			}
+			lines.splice(info.lineStart + 1, info.lineEnd - info.lineStart - 1, ...next);
+			return lines.join("\n");
+		});
+	}
 
 	if (stale) {
 		new Notice("The note changed while the gallery was open. Nothing was written - try again.");
