@@ -9,6 +9,11 @@ export interface GallerySettings {
 	snap: boolean;
 	/** Round the image corners. */
 	rounded: boolean;
+	/**
+	 * Frontmatter property that mirrors each note's gallery images as links, so
+	 * Bases, backlinks and other plugins can see them. Empty turns it off.
+	 */
+	propertyName: string;
 }
 
 export const DEFAULT_SETTINGS: GallerySettings = {
@@ -17,6 +22,7 @@ export const DEFAULT_SETTINGS: GallerySettings = {
 	showArrows: true,
 	snap: false,
 	rounded: true,
+	propertyName: "",
 };
 
 export const IMAGE_EXTS = ["png", "jpg", "jpeg", "gif", "webp", "svg", "avif", "bmp"];

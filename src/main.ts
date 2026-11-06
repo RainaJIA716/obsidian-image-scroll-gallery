@@ -9,6 +9,7 @@ import {
 } from "obsidian";
 import { FENCE, parseItem } from "./block";
 import { registerRenameSync } from "./rename";
+import { registerPropertySync, syncAllNotes } from "./property";
 
 const ICON = "gallery-horizontal-end";
 import { renderGallery } from "./gallery";
@@ -27,6 +28,17 @@ export default class ImageScrollGalleryPlugin extends Plugin {
 		// Image embeds inside a code block are not links, so Obsidian's own
 		// "update links on rename" never touches them. Do it ourselves.
 		registerRenameSync(this);
+
+		// Code-block contents are invisible to Obsidian's link index; a property
+		// is not. Off until a property name is set.
+		registerPropertySync(this, () => this.settings);
+
+		this.addCommand({
+			id: "sync-gallery-property",
+			name: "Update the gallery property in all notes",
+			icon: ICON,
+			callback: () => void syncAllNotes(this.app, this.settings.propertyName.trim()),
+		});
 
 		this.addRibbonIcon(ICON, "Insert image gallery", () => {
 			const view = this.app.workspace.getActiveViewOfType(MarkdownView);
@@ -66,6 +78,9 @@ export default class ImageScrollGalleryPlugin extends Plugin {
 	}
 }
 
+const PROPERTY_DESC =
+	"Images inside a gallery are invisible to Bases, backlinks and the graph. Name a property here and every note's gallery images are kept in it as links, updated automatically. Leave empty to turn off. After setting it, run \"Update the gallery property in all notes\" once for existing notes.";
+
 class GallerySettingTab extends PluginSettingTab {
 	constructor(private plugin: ImageScrollGalleryPlugin) {
 		super(plugin.app, plugin);
@@ -100,6 +115,11 @@ class GallerySettingTab extends PluginSettingTab {
 			{
 				name: "Rounded corners",
 				control: { type: "toggle", key: "rounded" },
+			},
+			{
+				name: "Gallery images property",
+				desc: PROPERTY_DESC,
+				control: { type: "text", key: "propertyName", placeholder: "e.g. gallery" },
 			},
 		];
 	}
@@ -164,6 +184,19 @@ class GallerySettingTab extends PluginSettingTab {
 					this.plugin.settings.rounded = v;
 					await this.plugin.saveSettings();
 				}),
+			);
+
+		new Setting(containerEl)
+			.setName("Gallery images property")
+			.setDesc(PROPERTY_DESC)
+			.addText((t) =>
+				t
+					.setPlaceholder("e.g. gallery")
+					.setValue(this.plugin.settings.propertyName)
+					.onChange(async (v) => {
+						this.plugin.settings.propertyName = v;
+						await this.plugin.saveSettings();
+					}),
 			);
 
 		containerEl.createEl("p", {

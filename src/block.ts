@@ -88,6 +88,30 @@ export function wikiItem(linkpath: string): GalleryItem {
 }
 
 /**
+ * The note this gallery sits in, right now. `ctx.sourcePath` is fixed when the
+ * block is rendered, and Live Preview keeps the rendered block when the note is
+ * renamed - a note made from a template as "Untitled" and renamed afterwards
+ * still reports "Untitled.md". The view that shows `el` always knows its file.
+ */
+export function notePath(app: App, el: HTMLElement, ctx: MarkdownPostProcessorContext): string {
+	let found: string | null = null;
+	app.workspace.iterateAllLeaves((leaf) => {
+		if (found) return;
+		const view = leaf.view as { containerEl?: HTMLElement; file?: TFile | null };
+		if (view.file instanceof TFile && view.containerEl?.contains(el)) found = view.file.path;
+	});
+	return found ?? ctx.sourcePath;
+}
+
+/** The note file, or null with a Notice when it cannot be found. */
+export function noteFile(app: App, el: HTMLElement, ctx: MarkdownPostProcessorContext): TFile | null {
+	const file = app.vault.getAbstractFileByPath(notePath(app, el, ctx));
+	if (file instanceof TFile) return file;
+	new Notice("Cannot find the note this gallery belongs to.");
+	return null;
+}
+
+/**
  * Apply `fn` to the gallery block that rendered `el` and write the result back
  * into the note. Returns false (with a Notice) when the block cannot be located
  * or the file changed underneath us.
@@ -107,11 +131,8 @@ export async function mutateBlock(
 		return false;
 	}
 
-	const file = app.vault.getAbstractFileByPath(ctx.sourcePath);
-	if (!(file instanceof TFile)) {
-		new Notice("Cannot find the note this gallery belongs to.");
-		return false;
-	}
+	const file = noteFile(app, el, ctx);
+	if (!file) return false;
 
 	const doc = parseGallery(source);
 	fn(doc);

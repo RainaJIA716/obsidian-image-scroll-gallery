@@ -7,19 +7,17 @@ screenshots swallow ten screens of scrolling. This plugin renders a group as one
 ## Use it
 
 Run **Insert image gallery** from the command palette (or the ribbon icon). That
-drops a callout into the note:
+drops a gallery block into the note. Select some image embeds first and they are
+wrapped into it:
 
-```markdown
-> [!gallery]
-> ![[photo-1.png]]
-> ![[photo-2.png]]
+````markdown
+```gallery
+![[photo-1.png]]
+![[photo-2.png]]
 ```
+````
 
-A callout rather than a code block on purpose: its body is ordinary markdown, so
-the embeds inside are **real links**. Obsidian rewrites them when you rename or
-move an image, counts them in backlinks and the graph, and never mistakes a
-gallery image for an unused attachment. Image embeds inside a fenced code block
-are invisible to all of that, and an "unused attachment" cleaner will delete them.
+When an image is renamed or moved, the plugin rewrites the gallery lines itself.
 
 Every gallery carries a small toolbar above the strip, always visible, with
 three ways to add images:
@@ -45,14 +43,14 @@ three ways to add images:
 
 ## Gallery options
 
-A `height:` line overrides the global height for that one gallery, and text after
-`[!gallery]` becomes a caption above the strip:
+A `height:` line overrides the global height for that one gallery:
 
-```markdown
-> [!gallery] Trip photos
-> height: 180
-> ![[photo-1.png]]
+````markdown
+```gallery
+height: 180
+![[photo-1.png]]
 ```
+````
 
 Wiki embeds, `![](path)` links and plain image URLs all work. Anything the
 plugin does not recognise is left in the block untouched.
@@ -62,6 +60,31 @@ plugin does not recognise is left in the block untouched.
 Gallery height, gap between images, scroll arrows, scroll snapping and rounded
 corners.
 
+### Gallery images property
+
+Obsidian does not index anything inside a code block, so on its own a gallery's
+images do not count as links: a Bases `file.embeds` formula cannot see them, an
+image's backlinks miss the note, and tools that count references before
+deleting an image think it is unused.
+
+Name a property under **Gallery images property** (off while empty) and every
+note's gallery images are kept in it as a list of `[[links]]`, which Obsidian
+does index. It is updated automatically whenever a gallery changes: through its
+buttons, by typing in the block, or when an image is renamed. Remove the last
+gallery from a note and the property goes too. The note text is the source of
+truth, so edits made to the property by hand are overwritten.
+
+After turning it on, run **Update the gallery property in all notes** once to
+fill it in for galleries you already have.
+
+To use a gallery image as a Bases card cover, fall back to the property when a
+note has no ordinary image embed (here the property is called `gallery`):
+
+```yaml
+formulas:
+  cover: if(file.embeds.filter(value.containsAny("png","jpg","jpeg","webp")).length > 0, file.embeds.filter(value.containsAny("png","jpg","jpeg","webp"))[0], note["gallery"][0])
+```
+
 ## Known limits
 
 - Printing or exporting to PDF cannot scroll, so the strip wraps onto the page
@@ -69,8 +92,8 @@ corners.
 - Inside a hover preview the plugin cannot tell where the block sits in the
   file, so adding, reordering and removing are disabled there. Viewing and
   enlarging still work — open the note properly to edit.
-- Disabling the plugin leaves an ordinary callout of image embeds behind - they
-  stack vertically again, but every link still works.
+- Disabling the plugin leaves the block as a plain code block, showing the image
+  links as text. Nothing is lost; turn the plugin back on to see the strip again.
 
 ## License
 

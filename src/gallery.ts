@@ -1,5 +1,5 @@
 import { App, MarkdownPostProcessorContext, Notice, Platform, TFile, setIcon } from "obsidian";
-import { GalleryDoc, GalleryItem, mutateBlock, parseGallery } from "./block";
+import { GalleryDoc, GalleryItem, mutateBlock, noteFile, parseGallery } from "./block";
 import {
 	ImagePicker,
 	imagesFromPasteEvent,
@@ -73,7 +73,9 @@ export function renderGallery(
 
 	const addFiles = async (files: TFile[]) => {
 		if (!files.length) return;
-		const items = itemsForFiles(app, files, ctx.sourcePath);
+		const note = noteFile(app, el, ctx);
+		if (!note) return;
+		const items = itemsForFiles(app, files, note.path);
 		// Land on the first image that was just added.
 		await edit((d) => d.items.push(...items), doc.items.length);
 	};
@@ -173,10 +175,18 @@ export function renderGallery(
 
 	/* ---------- add entry points ---------- */
 
-	const onUpload = async () => addFiles(await pickFromDisk(app, ctx.sourcePath));
+	// Look the note up before saving anything, so a gallery that cannot be
+	// written to never leaves stray images in the attachment folder.
+	const onUpload = async () => {
+		const note = noteFile(app, el, ctx);
+		if (!note) return;
+		await addFiles(await pickFromDisk(app, note.path));
+	};
 
 	const onPaste = async () => {
-		const files = await pasteFromClipboard(app, ctx.sourcePath);
+		const note = noteFile(app, el, ctx);
+		if (!note) return;
+		const files = await pasteFromClipboard(app, note.path);
 		if (files === null) {
 			if (Platform.isMobile) {
 				// No keystroke to fall back to, and no Electron clipboard either.
@@ -193,7 +203,9 @@ export function renderGallery(
 		await addFiles(files);
 	};
 
-	const onPick = () => new ImagePicker(app, (file) => void addFiles([file])).open();
+	const onPick = () => {
+		if (noteFile(app, el, ctx)) new ImagePicker(app, (file) => void addFiles([file])).open();
+	};
 
 	const ACTIONS = [
 		["image-plus", "Upload", onUpload],
@@ -203,7 +215,11 @@ export function renderGallery(
 
 	{
 		const onPasteEvent = async (e: ClipboardEvent) => {
-			const files = await imagesFromPasteEvent(app, ctx.sourcePath, e);
+			// Text pastes are none of our business, and should not raise a Notice.
+			if (!Array.from(e.clipboardData?.files ?? []).some((f) => f.type.startsWith("image/"))) return;
+			const note = noteFile(app, el, ctx);
+			if (!note) return;
+			const files = await imagesFromPasteEvent(app, note.path, e);
 			if (!files.length) return;
 			e.preventDefault();
 			wrap.removeClass("isg-awaiting-paste");
