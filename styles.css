@@ -152,6 +152,7 @@
 
 .isg-strip.isg-dragging .isg-item {
 	cursor: grabbing;
+	transform: translateX(var(--isg-shift, 0px));
 }
 
 .isg-item.isg-drag-source {

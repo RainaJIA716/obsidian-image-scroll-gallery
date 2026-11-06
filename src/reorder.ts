@@ -67,8 +67,9 @@ export function enableReorder(
 				let offset = 0;
 				if (index < target && j > index && j <= target) offset = -shift;
 				if (index > target && j >= target && j < index) offset = shift;
-				if (offset) siblings[j].setCssStyles({ transform: `translateX(${offset}px)` });
-				else siblings[j].style.removeProperty("transform");
+				// The transform itself lives in styles.css; only the distance is dynamic.
+				if (offset) siblings[j].setCssProps({ "--isg-shift": `${offset}px` });
+				else siblings[j].style.removeProperty("--isg-shift");
 			}
 
 			// Nudge the strip along when the pointer sits near either edge.
@@ -92,7 +93,7 @@ export function enableReorder(
 			}
 
 			e.preventDefault();
-			item.setCssStyles({ transform: `translateX(${dx}px)` });
+			item.setCssProps({ "--isg-shift": `${dx}px` });
 			layout(e.clientX);
 		};
 
@@ -116,8 +117,8 @@ export function enableReorder(
 			active = false;
 			strip.removeClass("isg-dragging");
 			item.removeClass("isg-drag-source");
-			item.style.removeProperty("transform");
-			for (const el of siblings) el.style.removeProperty("transform");
+			item.style.removeProperty("--isg-shift");
+			for (const el of siblings) el.style.removeProperty("--isg-shift");
 			// Swallow the click that a mouse drag would otherwise fire on release,
 			// so finishing a drag does not also open the viewer.
 			item.addEventListener("click", (c) => c.stopPropagation(), { capture: true, once: true });

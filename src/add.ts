@@ -62,7 +62,7 @@ export function pickFromDisk(app: App, sourcePath: string): Promise<TFile[]> {
 		// Hidden through CSS rather than an inline style, which the plugin
 		// review flags as a static style assignment.
 		input.addClass("isg-file-input");
-		document.body.appendChild(input);
+		activeDocument.body.appendChild(input);
 
 		let settled = false;
 		const finish = async (files: FileList | null) => {

@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="720" viewBox="0 0 1200 720" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <rect width="1200" height="720" fill="#faf8f5"/>
+  <text x="60" y="66" font-size="30" font-weight="700" fill="#2b2622">Image Scroll Gallery 1.1.0</text>
+  <text x="60" y="100" font-size="17" fill="#6b625a">Gallery images become real links, and uploads work in a note you just renamed</text>
+
+  <!-- column headings -->
+  <text x="320" y="150" font-size="15" font-weight="700" fill="#a0968c" text-anchor="middle" letter-spacing="1.5">BEFORE</text>
+  <text x="880" y="150" font-size="15" font-weight="700" fill="#2f7d5b" text-anchor="middle" letter-spacing="1.5">1.1.0</text>
+
+  <!-- ========== row 1: Bases card ========== -->
+  <text x="60" y="196" font-size="19" font-weight="700" fill="#2b2622">1 · Bases card cover</text>
+
+  <!-- before panel -->
+  <rect x="60" y="214" width="520" height="210" rx="14" fill="#fff" stroke="#e4ddd4"/>
+  <rect x="88" y="236" width="150" height="166" rx="10" fill="#fff" stroke="#e4ddd4"/>
+  <rect x="88" y="236" width="150" height="122" rx="10" fill="#efe9e2"/>
+  <rect x="88" y="346" width="150" height="12" fill="#efe9e2"/>
+  <text x="163" y="303" font-size="13" fill="#a0968c" text-anchor="middle">no cover</text>
+  <text x="100" y="384" font-size="14" font-weight="600" fill="#2b2622">Sticker scenes</text>
+  <text x="262" y="262" font-size="14" fill="#2b2622">cover: file.embeds[0]</text>
+  <text x="262" y="292" font-size="14" fill="#8a3b2e">→ empty</text>
+  <text x="262" y="330" font-size="13.5" fill="#6b625a">Embeds inside a ```gallery block</text>
+  <text x="262" y="350" font-size="13.5" fill="#6b625a">are not indexed, so Bases, backlinks</text>
+  <text x="262" y="370" font-size="13.5" fill="#6b625a">and the graph see no images at all.</text>
+
+  <!-- after panel -->
+  <g transform="translate(20,0)">
+  <rect x="600" y="214" width="520" height="210" rx="14" fill="#fff" stroke="#9fd2b9" stroke-width="1.5"/>
+  <rect x="628" y="236" width="150" height="166" rx="10" fill="#fff" stroke="#e4ddd4"/>
+  <rect x="628" y="236" width="150" height="122" rx="10" fill="#f3c969"/>
+  <rect x="628" y="346" width="150" height="12" fill="#f3c969"/>
+  <circle cx="688" cy="292" r="22" fill="#e8743b"/>
+  <rect x="700" y="290" width="46" height="40" rx="6" fill="#4f9d8b"/>
+  <text x="640" y="384" font-size="14" font-weight="600" fill="#2b2622">Sticker scenes</text>
+  <text x="802" y="256" font-size="13" fill="#6b625a">---</text>
+  <text x="802" y="276" font-size="13" fill="#2b2622">gallery:</text>
+  <text x="802" y="296" font-size="13" fill="#2f7d5b">  - "[[scene-1.jpeg]]"</text>
+  <text x="802" y="316" font-size="13" fill="#2f7d5b">  - "[[scene-2.png]]"</text>
+  <text x="802" y="336" font-size="13" fill="#6b625a">---</text>
+  <text x="802" y="366" font-size="13.5" fill="#6b625a">Kept in sync automatically.</text>
+  <text x="802" y="386" font-size="13.5" fill="#6b625a">Cover falls back to gallery[0].</text>
+
+  </g>
+
+  <!-- ========== row 2: upload after rename ========== -->
+  <text x="60" y="478" font-size="19" font-weight="700" fill="#2b2622">2 · Upload in a note you just renamed</text>
+
+  <!-- before -->
+  <rect x="60" y="496" width="520" height="184" rx="14" fill="#fff" stroke="#e4ddd4"/>
+  <text x="88" y="532" font-size="14" fill="#6b625a">“Untitled”  →  renamed to “Sticker scenes”</text>
+  <rect x="88" y="550" width="96" height="34" rx="8" fill="#efe9e2"/>
+  <text x="136" y="572" font-size="14" fill="#2b2622" text-anchor="middle">Upload</text>
+  <rect x="200" y="550" width="360" height="34" rx="8" fill="#f6e3dd"/>
+  <text x="214" y="572" font-size="13.5" fill="#8a3b2e">Cannot find the note this gallery belongs to.</text>
+  <text x="88" y="618" font-size="13.5" fill="#6b625a">The block still held the old path “Untitled.md”.</text>
+  <text x="88" y="642" font-size="13.5" fill="#6b625a">The image was saved anyway: one stray file per try.</text>
+
+  <!-- after -->
+  <g transform="translate(20,0)">
+  <rect x="600" y="496" width="520" height="184" rx="14" fill="#fff" stroke="#9fd2b9" stroke-width="1.5"/>
+  <text x="628" y="532" font-size="14" fill="#6b625a">“Untitled”  →  renamed to “Sticker scenes”</text>
+  <rect x="628" y="550" width="96" height="34" rx="8" fill="#efe9e2"/>
+  <text x="676" y="572" font-size="14" fill="#2b2622" text-anchor="middle">Upload</text>
+  <rect x="740" y="550" width="56" height="34" rx="6" fill="#f3c969"/>
+  <rect x="804" y="550" width="56" height="34" rx="6" fill="#4f9d8b"/>
+  <text x="876" y="572" font-size="13.5" fill="#2f7d5b">added to the gallery</text>
+  <text x="628" y="618" font-size="13.5" fill="#6b625a">The note is looked up from the open view, every time.</text>
+  <text x="628" y="642" font-size="13.5" fill="#6b625a">Nothing is saved unless the gallery can be written.</text>
+  </g>
+</svg>
