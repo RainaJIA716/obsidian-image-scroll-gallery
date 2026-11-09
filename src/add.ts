@@ -19,6 +19,17 @@ export function itemsForFiles(app: App, files: TFile[], sourcePath: string): Gal
 }
 
 /**
+ * File-name order as Finder and Explorer show it: "2.png" before "10.png".
+ * File pickers and the clipboard hand files over in their own order - the
+ * macOS picker returned a, b, c, d as d, c, b, a.
+ */
+const NAME_ORDER = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+
+function byName<T extends { name: string }>(items: T[]): T[] {
+	return [...items].sort((a, b) => NAME_ORDER.compare(a.name, b.name));
+}
+
+/**
  * "Note.png", then "Note-1.png", "Note-2.png"... in the attachment folder.
  * Rename plugins normally do this, but they look for a link in the note body,
  * and a gallery's links live in a code block and a property instead - so
@@ -96,7 +107,7 @@ export function pickFromDisk(app: App, sourcePath: string, nameAfterNote = false
 				await saveImages(
 					app,
 					sourcePath,
-					Array.from(files).map((f) => ({ name: f.name, blob: f })),
+					byName(Array.from(files)).map((f) => ({ name: f.name, blob: f })),
 					nameAfterNote,
 				),
 			);
@@ -255,7 +266,7 @@ export async function pasteFromClipboard(app: App, sourcePath: string, nameAfter
 	// Copied files first: when there are any, the image on the clipboard is
 	// only their icon.
 	const copied = await copiedImageFiles();
-	if (copied.length) return saveImages(app, sourcePath, copied, nameAfterNote);
+	if (copied.length) return saveImages(app, sourcePath, byName(copied), nameAfterNote);
 	if (copiedFilePaths().length) {
 		new Notice("The copied file is not an image.");
 		return [];
@@ -297,7 +308,7 @@ export async function imagesFromPasteEvent(
 	return saveImages(
 		app,
 		sourcePath,
-		files.map((f, i) => ({ name: f.name || nameFor(f, i), blob: f })),
+		byName(files.map((f, i) => ({ name: f.name || nameFor(f, i), blob: f }))),
 		nameAfterNote,
 	);
 }

@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.1.3
+
+Several images added at once now keep their file-name order.
+
+- **Before:** select a, b, c and d in the file picker and they landed in the
+  gallery as d, c, b, a.
+- **Why:** the gallery added files in whatever order the file picker returned
+  them, and the macOS picker does not return them in name order.
+- **Now:** uploads, copied files and Cmd/Ctrl+V pastes are sorted by file name
+  the way Finder and Explorer sort them, so `img2` comes before `img10`. With
+  **Name new images after the note** on, `-1`, `-2`... follow the same order.
+
 ## 1.1.2
 
 Pasting a file copied in Finder or Explorer now adds the image itself, not a
