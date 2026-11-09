@@ -14,6 +14,8 @@ export interface GallerySettings {
 	 * Bases, backlinks and other plugins can see them. Empty turns it off.
 	 */
 	propertyName: string;
+	/** Save new images as "Note.png", "Note-1.png"... instead of their own names. */
+	nameAfterNote: boolean;
 }
 
 export const DEFAULT_SETTINGS: GallerySettings = {
@@ -23,6 +25,7 @@ export const DEFAULT_SETTINGS: GallerySettings = {
 	snap: false,
 	rounded: true,
 	propertyName: "",
+	nameAfterNote: false,
 };
 
 export const IMAGE_EXTS = ["png", "jpg", "jpeg", "gif", "webp", "svg", "avif", "bmp"];

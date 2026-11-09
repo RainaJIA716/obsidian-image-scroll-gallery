@@ -19,6 +19,24 @@ export function itemsForFiles(app: App, files: TFile[], sourcePath: string): Gal
 }
 
 /**
+ * "Note.png", then "Note-1.png", "Note-2.png"... in the attachment folder.
+ * Rename plugins normally do this, but they look for a link in the note body,
+ * and a gallery's links live in a code block and a property instead - so
+ * Paste image rename 1.7 leaves gallery images with whatever name they came in.
+ */
+async function notePath(app: App, name: string, sourcePath: string): Promise<string> {
+	const ext = name.includes(".") ? name.slice(name.lastIndexOf(".") + 1) : "png";
+	const stem = (sourcePath.split("/").pop() ?? "image").replace(/\.md$/i, "");
+	// Ask Obsidian where attachments go for this note; only its folder is used.
+	const probe = await app.fileManager.getAvailablePathForAttachment(`${stem}.${ext}`, sourcePath);
+	const folder = probe.includes("/") ? probe.slice(0, probe.lastIndexOf("/") + 1) : "";
+	for (let i = 0; ; i++) {
+		const candidate = `${folder}${stem}${i ? "-" + i : ""}.${ext}`;
+		if (!app.vault.getAbstractFileByPath(candidate)) return candidate;
+	}
+}
+
+/**
  * Write dropped/pasted/picked binary data into the vault's attachment folder.
  * Uses only vault APIs - no `require("fs")`, which would both break on mobile
  * and flag the plugin for direct filesystem access during review.
@@ -27,12 +45,15 @@ export async function saveImages(
 	app: App,
 	sourcePath: string,
 	blobs: { name: string; blob: Blob }[],
+	nameAfterNote = false,
 ): Promise<TFile[]> {
 	const saved: TFile[] = [];
 	for (const { name, blob } of blobs) {
 		try {
 			const bytes = new Uint8Array(await blob.arrayBuffer());
-			const path = await app.fileManager.getAvailablePathForAttachment(name, sourcePath);
+			const path = nameAfterNote
+				? await notePath(app, name, sourcePath)
+				: await app.fileManager.getAvailablePathForAttachment(name, sourcePath);
 			// bytes.buffer is exact here (arrayBuffer() allocates a fresh buffer),
 			// unlike a Node Buffer, which is a view into a shared pool.
 			const file = await app.vault.createBinary(path, bytes.buffer);
@@ -54,7 +75,7 @@ function nameFor(blob: Blob, fallbackIndex: number): string {
 }
 
 /** Open the OS file picker (the photo library on mobile) and return saved files. */
-export function pickFromDisk(app: App, sourcePath: string): Promise<TFile[]> {
+export function pickFromDisk(app: App, sourcePath: string, nameAfterNote = false): Promise<TFile[]> {
 	return new Promise((resolve) => {
 		const input = createEl("input", { type: "file" });
 		input.accept = "image/*";
@@ -76,6 +97,7 @@ export function pickFromDisk(app: App, sourcePath: string): Promise<TFile[]> {
 					app,
 					sourcePath,
 					Array.from(files).map((f) => ({ name: f.name, blob: f })),
+					nameAfterNote,
 				),
 			);
 		};
@@ -229,11 +251,11 @@ interface NativeImageLike {
  * was found by either route, which is the caller's cue to fall back to a real
  * paste keystroke.
  */
-export async function pasteFromClipboard(app: App, sourcePath: string): Promise<TFile[] | null> {
+export async function pasteFromClipboard(app: App, sourcePath: string, nameAfterNote = false): Promise<TFile[] | null> {
 	// Copied files first: when there are any, the image on the clipboard is
 	// only their icon.
 	const copied = await copiedImageFiles();
-	if (copied.length) return saveImages(app, sourcePath, copied);
+	if (copied.length) return saveImages(app, sourcePath, copied, nameAfterNote);
 	if (copiedFilePaths().length) {
 		new Notice("The copied file is not an image.");
 		return [];
@@ -260,7 +282,7 @@ export async function pasteFromClipboard(app: App, sourcePath: string): Promise<
 	}
 
 	if (!blobs.length) return null;
-	return saveImages(app, sourcePath, blobs);
+	return saveImages(app, sourcePath, blobs, nameAfterNote);
 }
 
 /** Images out of a paste event, for the keyboard fallback path. */
@@ -268,6 +290,7 @@ export async function imagesFromPasteEvent(
 	app: App,
 	sourcePath: string,
 	e: ClipboardEvent,
+	nameAfterNote = false,
 ): Promise<TFile[]> {
 	const files = Array.from(e.clipboardData?.files ?? []).filter((f) => f.type.startsWith("image/"));
 	if (!files.length) return [];
@@ -275,6 +298,7 @@ export async function imagesFromPasteEvent(
 		app,
 		sourcePath,
 		files.map((f, i) => ({ name: f.name || nameFor(f, i), blob: f })),
+		nameAfterNote,
 	);
 }
 

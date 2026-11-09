@@ -78,6 +78,9 @@ export default class ImageScrollGalleryPlugin extends Plugin {
 	}
 }
 
+const NAMING_DESC =
+	"Save uploaded and pasted images as \"Note name.png\", then \"Note name-1.png\" and so on, in your attachment folder. Rename plugins usually do this, but they look for a link in the note body, which gallery images do not have.";
+
 const PROPERTY_DESC =
 	"Images inside a gallery are invisible to Bases, backlinks and the graph. Name a property here and every note's gallery images are kept in it as links, updated automatically. Leave empty to turn off. After setting it, run \"Update the gallery property in all notes\" once for existing notes.";
 
@@ -115,6 +118,11 @@ class GallerySettingTab extends PluginSettingTab {
 			{
 				name: "Rounded corners",
 				control: { type: "toggle", key: "rounded" },
+			},
+			{
+				name: "Name new images after the note",
+				desc: NAMING_DESC,
+				control: { type: "toggle", key: "nameAfterNote" },
 			},
 			{
 				name: "Gallery images property",
@@ -182,6 +190,16 @@ class GallerySettingTab extends PluginSettingTab {
 			.addToggle((t) =>
 				t.setValue(this.plugin.settings.rounded).onChange(async (v) => {
 					this.plugin.settings.rounded = v;
+					await this.plugin.saveSettings();
+				}),
+			);
+
+		new Setting(containerEl)
+			.setName("Name new images after the note")
+			.setDesc(NAMING_DESC)
+			.addToggle((t) =>
+				t.setValue(this.plugin.settings.nameAfterNote).onChange(async (v) => {
+					this.plugin.settings.nameAfterNote = v;
 					await this.plugin.saveSettings();
 				}),
 			);

@@ -60,6 +60,13 @@ plugin does not recognise is left in the block untouched.
 Gallery height, gap between images, scroll arrows, scroll snapping and rounded
 corners.
 
+### Name new images after the note
+
+Off by default. When on, images added through a gallery are saved as
+`Note name.png`, then `Note name-1.png` and so on, instead of keeping the name
+they came with. Rename plugins such as Paste image rename usually do this, but
+they wait for a link in the note body, which gallery images do not have.
+
 ### Gallery images property
 
 Obsidian does not index anything inside a code block, so on its own a gallery's

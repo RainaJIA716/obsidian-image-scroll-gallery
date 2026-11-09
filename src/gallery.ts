@@ -180,13 +180,13 @@ export function renderGallery(
 	const onUpload = async () => {
 		const note = noteFile(app, el, ctx);
 		if (!note) return;
-		await addFiles(await pickFromDisk(app, note.path));
+		await addFiles(await pickFromDisk(app, note.path, settings.nameAfterNote));
 	};
 
 	const onPaste = async () => {
 		const note = noteFile(app, el, ctx);
 		if (!note) return;
-		const files = await pasteFromClipboard(app, note.path);
+		const files = await pasteFromClipboard(app, note.path, settings.nameAfterNote);
 		if (files === null) {
 			if (Platform.isMobile) {
 				// No keystroke to fall back to, and no Electron clipboard either.
@@ -219,7 +219,7 @@ export function renderGallery(
 			if (!Array.from(e.clipboardData?.files ?? []).some((f) => f.type.startsWith("image/"))) return;
 			const note = noteFile(app, el, ctx);
 			if (!note) return;
-			const files = await imagesFromPasteEvent(app, note.path, e);
+			const files = await imagesFromPasteEvent(app, note.path, e, settings.nameAfterNote);
 			if (!files.length) return;
 			e.preventDefault();
 			wrap.removeClass("isg-awaiting-paste");

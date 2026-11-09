@@ -3,7 +3,7 @@
 ## 1.1.2
 
 Pasting a file copied in Finder or Explorer now adds the image itself, not a
-picture of its file icon.
+picture of its file icon, and new images can be named after their note.
 
 ### Paste copies the real file
 
@@ -17,6 +17,16 @@ picture of its file icon.
   with no direct filesystem access. Several copied images are added in order; a
   copied file that is not an image gets a notice instead of its icon.
   Screenshots and images copied from apps still paste as before.
+
+### Name new images after the note
+
+- **Before:** an image added through a gallery kept the name it came with
+  (`file-0532fe3f….jpeg`, `Pasted image 2026….png`). Paste image rename 1.7
+  only renames an attachment once the note body links to it, and a gallery's
+  links sit in a code block and a property, so it never stepped in.
+- **Now:** a new **Name new images after the note** setting (off by default)
+  saves them as `Note name.png`, `Note name-1.png` and so on, in your
+  attachment folder.
 
 ### Smaller fixes
 
