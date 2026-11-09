@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.1.2
+
+Pasting a file copied in Finder or Explorer now adds the image itself, not a
+picture of its file icon.
+
+### Paste copies the real file
+
+- **Before:** copy a JPEG in Finder, click Paste, and the gallery got a 1024 x
+  1024 generic "JPEG" document icon.
+- **Why:** copying a file puts a reference to it on the clipboard, together
+  with an image of its icon. The Paste button read clipboard images, so the icon
+  was all it saw.
+- **Now:** when the clipboard holds copied files, Paste reads those files -
+  original bytes, name and format - through Obsidian's own local resource URL,
+  with no direct filesystem access. Several copied images are added in order; a
+  copied file that is not an image gets a notice instead of its icon.
+  Screenshots and images copied from apps still paste as before.
+
+### Smaller fixes
+
+- When an image is renamed while its note is open, the gallery link is updated
+  in the editor instead of on disk, so Obsidian no longer reports the note as
+  "modified externally".
+
 ## 1.1.1
 
 Pasting or uploading into a gallery right after editing the note no longer puts

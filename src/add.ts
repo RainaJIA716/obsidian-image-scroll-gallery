@@ -1,4 +1,4 @@
-import { App, FuzzySuggestModal, Notice, TFile } from "obsidian";
+import { App, FuzzySuggestModal, Notice, Platform, TFile } from "obsidian";
 import { GalleryItem, parseItem, wikiItem } from "./block";
 
 import { IMAGE_EXTS } from "./settings";
@@ -92,6 +92,116 @@ export function pickFromDisk(app: App, sourcePath: string): Promise<TFile[]> {
 	});
 }
 
+interface ElectronClipboard {
+	read?: (format: string) => string;
+	readBuffer?: (format: string) => Uint8Array;
+	readImage?: () => NativeImageLike;
+}
+
+function electronClipboard(): ElectronClipboard | null {
+	try {
+		const req = (window as unknown as { require?: (m: string) => unknown }).require;
+		return (req?.("electron") as { clipboard?: ElectronClipboard } | undefined)?.clipboard ?? null;
+	} catch {
+		return null;
+	}
+}
+
+function decodeXml(s: string): string {
+	return s
+		.replace(/&lt;/g, "<")
+		.replace(/&gt;/g, ">")
+		.replace(/&quot;/g, '"')
+		.replace(/&apos;/g, "'")
+		.replace(/&amp;/g, "&");
+}
+
+/**
+ * Paths of files copied in Finder or Explorer. Copying a file puts a reference
+ * to it on the clipboard, plus a picture of its *icon* - which is all the image
+ * routes below can see, so pasting a copied JPEG used to add a generic JPEG
+ * icon to the gallery.
+ */
+function copiedFilePaths(): string[] {
+	const clip = electronClipboard();
+	if (!clip?.read) return [];
+	const read = (format: string): string => {
+		try {
+			return clip.read?.(format) ?? "";
+		} catch {
+			return "";
+		}
+	};
+
+	// macOS: every copied file, as a property list of paths.
+	const plist = read("NSFilenamesPboardType");
+	const listed = Array.from(plist.matchAll(/<string>([^<]*)<\/string>/g), (m) => decodeXml(m[1]));
+	if (listed.length) return listed;
+
+	// macOS (one file), Linux: file:// URLs.
+	const urls = [read("public.file-url"), ...read("text/uri-list").split(/\r?\n/)]
+		.map((u) => u.trim())
+		.filter((u) => u.startsWith("file://"));
+	if (urls.length) {
+		return urls.map((u) => {
+			try {
+				return decodeURIComponent(new URL(u).pathname);
+			} catch {
+				return "";
+			}
+		}).filter(Boolean);
+	}
+
+	// Windows: one path, UTF-16 with a trailing NUL.
+	try {
+		const buf = clip.readBuffer?.("FileNameW");
+		if (buf?.length) {
+			const path = new TextDecoder("utf-16le").decode(buf).replace(/\0+$/, "");
+			if (path) return [path];
+		}
+	} catch {
+		// Not on Windows, or nothing there.
+	}
+	return [];
+}
+
+/**
+ * GET a local resource URL. requestUrl only handles http(s), so it cannot read
+ * Obsidian's app:// URLs; this is not a network request.
+ */
+function readLocal(url: string): Promise<Blob | null> {
+	return new Promise((resolve) => {
+		const xhr = new XMLHttpRequest();
+		xhr.open("GET", url);
+		xhr.responseType = "blob";
+		xhr.onload = () => resolve(xhr.status === 0 || xhr.status === 200 ? (xhr.response as Blob) : null);
+		xhr.onerror = () => resolve(null);
+		xhr.send();
+	});
+}
+
+/**
+ * Read copied image files through Obsidian's local resource URL, the same one
+ * it uses to show vault images. This keeps the original bytes, name and format,
+ * and needs no direct filesystem access.
+ */
+async function copiedImageFiles(): Promise<{ name: string; blob: Blob }[]> {
+	const out: { name: string; blob: Blob }[] = [];
+	for (const path of copiedFilePaths()) {
+		const name = path.split(/[\\/]/).pop() ?? "";
+		const ext = name.split(".").pop()?.toLowerCase() ?? "";
+		if (!IMAGE_EXTS.includes(ext)) continue;
+		try {
+			const url = Platform.resourcePathPrefix + path.replace(/\\/g, "/").replace(/^\//, "").split("/").map(encodeURIComponent).join("/");
+			const blob = await readLocal(url);
+			if (blob?.size) out.push({ name, blob });
+		} catch {
+			// Unreadable - leave it out rather than paste its icon.
+		}
+	}
+	return out;
+}
+
 /**
  * Electron's clipboard sees formats the web API does not - a macOS screenshot
  * often sits on the clipboard as TIFF, which `navigator.clipboard.read()` will
@@ -99,9 +209,7 @@ export function pickFromDisk(app: App, sourcePath: string): Promise<TFile[]> {
  */
 function nativeClipboardImage(): Blob | null {
 	try {
-		const req = (window as unknown as { require?: (m: string) => unknown }).require;
-		const electron = req?.("electron") as { clipboard?: { readImage?: () => NativeImageLike } };
-		const image = electron?.clipboard?.readImage?.();
+		const image = electronClipboard()?.readImage?.();
 		if (!image || image.isEmpty()) return null;
 		// toPNG returns a Node Buffer, a view into a shared pool; copy it out
 		// before it becomes anything else.
@@ -122,6 +230,15 @@ interface NativeImageLike {
  * paste keystroke.
  */
 export async function pasteFromClipboard(app: App, sourcePath: string): Promise<TFile[] | null> {
+	// Copied files first: when there are any, the image on the clipboard is
+	// only their icon.
+	const copied = await copiedImageFiles();
+	if (copied.length) return saveImages(app, sourcePath, copied);
+	if (copiedFilePaths().length) {
+		new Notice("The copied file is not an image.");
+		return [];
+	}
+
 	const blobs: { name: string; blob: Blob }[] = [];
 
 	if (navigator.clipboard?.read) {

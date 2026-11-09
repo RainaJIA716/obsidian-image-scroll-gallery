@@ -1,5 +1,7 @@
+import { Transaction } from "@codemirror/state";
 import { App, Plugin, TAbstractFile, TFile } from "obsidian";
 import { FENCE, FENCE_CLOSE, FENCE_OPEN, parseItem } from "./block";
+import { openEditor } from "./property";
 import { IMAGE_EXTS } from "./settings";
 
 
@@ -54,6 +56,28 @@ async function syncGalleries(app: App, batch: { from: string; file: TFile }[]): 
 		if (i % 50 === 0) await new Promise((r) => window.setTimeout(r, 0));
 
 		const note = notes[i];
+
+		// Open in an editor: change the lines there, so Obsidian has no file
+		// to merge into the editor behind the user's back. Kept out of the undo
+		// history - undoing would point the link back at the old name.
+		const cm = openEditor(app, note);
+		if (cm) {
+			const current = cm.state.doc.toString();
+			if (!current.includes(FENCE)) continue;
+			const next = rewrite(app, note, current, batch);
+			if (next === null) continue;
+			const before = current.split("\n");
+			const after = next.split("\n");
+			const changes = [];
+			for (let l = 0; l < before.length; l++) {
+				if (before[l] === after[l]) continue;
+				const line = cm.state.doc.line(l + 1);
+				changes.push({ from: line.from, to: line.to, insert: after[l] });
+			}
+			cm.dispatch({ changes, annotations: Transaction.addToHistory.of(false) });
+			continue;
+		}
+
 		let text: string;
 		try {
 			text = await app.vault.cachedRead(note);

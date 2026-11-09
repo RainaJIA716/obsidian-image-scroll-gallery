@@ -33,7 +33,7 @@ export function registerPropertySync(plugin: Plugin, settings: () => GallerySett
 }
 
 /** The CodeMirror view editing `file`, when it is open in an editing view. */
-function openEditor(app: App, file: TFile): EditorView | null {
+export function openEditor(app: App, file: TFile): EditorView | null {
 	for (const leaf of app.workspace.getLeavesOfType("markdown")) {
 		const view = leaf.view;
 		if (!(view instanceof MarkdownView) || view.file !== file || view.getMode() !== "source") continue;
