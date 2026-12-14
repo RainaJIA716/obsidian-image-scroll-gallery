@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.2.0
+
+The gallery property can now be hidden in notes, with no CSS snippet needed.
+
+- New setting **Hide the property in notes** (on by default). When a gallery
+  images property is set, it no longer shows in Live Preview or Reading view;
+  if it is a note's only property, the whole properties block is hidden too.
+- The property stays in the file, so Bases, backlinks and reference counts
+  still work. Source mode and the File properties side panel still show it.
+- The rule is added as a constructed stylesheet in each window, not a
+  `<style>` element, and is removed when the plugin is disabled.
+
 ## 1.1.3
 
 Several images added at once now keep their file-name order.

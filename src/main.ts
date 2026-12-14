@@ -10,6 +10,7 @@ import {
 import { FENCE, parseItem } from "./block";
 import { registerRenameSync } from "./rename";
 import { registerPropertySync, syncAllNotes } from "./property";
+import { PropertyHider } from "./property-visibility";
 
 const ICON = "gallery-horizontal-end";
 import { renderGallery } from "./gallery";
@@ -17,9 +18,13 @@ import { DEFAULT_SETTINGS, GallerySettings } from "./settings";
 
 export default class ImageScrollGalleryPlugin extends Plugin {
 	settings: GallerySettings = { ...DEFAULT_SETTINGS };
+	private propertyHider = new PropertyHider(this, () =>
+		this.settings.hideProperty ? this.settings.propertyName.trim() : "",
+	);
 
 	async onload(): Promise<void> {
 		await this.loadSettings();
+		this.propertyHider.start();
 
 		this.registerMarkdownCodeBlockProcessor(FENCE, (source, el, ctx) => {
 			renderGallery(this.app, this.settings, source, el, ctx);
@@ -75,6 +80,11 @@ export default class ImageScrollGalleryPlugin extends Plugin {
 
 	async saveSettings(): Promise<void> {
 		await this.saveData(this.settings);
+		this.propertyHider.refresh();
+	}
+
+	refreshPropertyHiding(): void {
+		this.propertyHider.refresh();
 	}
 }
 
@@ -83,6 +93,9 @@ const NAMING_DESC =
 
 const PROPERTY_DESC =
 	"Images inside a gallery are invisible to Bases, backlinks and the graph. Name a property here and every note's gallery images are kept in it as links, updated automatically. Leave empty to turn off. After setting it, run \"Update the gallery property in all notes\" once for existing notes.";
+
+const HIDE_DESC =
+	"Keep the property out of sight in notes. It stays in the file, so Bases and backlinks still see it; source mode and the File properties panel still show it. Only applies when a property name is set above.";
 
 class GallerySettingTab extends PluginSettingTab {
 	constructor(private plugin: ImageScrollGalleryPlugin) {
@@ -129,7 +142,20 @@ class GallerySettingTab extends PluginSettingTab {
 				desc: PROPERTY_DESC,
 				control: { type: "text", key: "propertyName", placeholder: "e.g. gallery" },
 			},
+			{
+				name: "Hide the property in notes",
+				desc: HIDE_DESC,
+				control: { type: "toggle", key: "hideProperty" },
+			},
 		];
+	}
+
+	/** 1.13+ writes control values itself; re-apply the hiding rule afterwards. */
+	async setControlValue(key: string, value: unknown): Promise<void> {
+		await super.setControlValue(key, value);
+		if (key === "propertyName" || key === "hideProperty") {
+			this.plugin.refreshPropertyHiding();
+		}
 	}
 
 	display(): void {
@@ -215,6 +241,16 @@ class GallerySettingTab extends PluginSettingTab {
 						this.plugin.settings.propertyName = v;
 						await this.plugin.saveSettings();
 					}),
+			);
+
+		new Setting(containerEl)
+			.setName("Hide the property in notes")
+			.setDesc(HIDE_DESC)
+			.addToggle((t) =>
+				t.setValue(this.plugin.settings.hideProperty).onChange(async (v) => {
+					this.plugin.settings.hideProperty = v;
+					await this.plugin.saveSettings();
+				}),
 			);
 
 		containerEl.createEl("p", {

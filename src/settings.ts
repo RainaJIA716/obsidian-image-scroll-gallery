@@ -14,6 +14,8 @@ export interface GallerySettings {
 	 * Bases, backlinks and other plugins can see them. Empty turns it off.
 	 */
 	propertyName: string;
+	/** Hide that property in note views (it stays in the file). */
+	hideProperty: boolean;
 	/** Save new images as "Note.png", "Note-1.png"... instead of their own names. */
 	nameAfterNote: boolean;
 }
@@ -25,6 +27,7 @@ export const DEFAULT_SETTINGS: GallerySettings = {
 	snap: false,
 	rounded: true,
 	propertyName: "",
+	hideProperty: true,
 	nameAfterNote: false,
 };
 

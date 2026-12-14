@@ -84,6 +84,11 @@ truth, so edits made to the property by hand are overwritten.
 After turning it on, run **Update the gallery property in all notes** once to
 fill it in for galleries you already have.
 
+The property is bookkeeping, so **Hide the property in notes** (on by default)
+keeps it out of Live Preview and Reading view; a note whose only property it is
+shows no properties block at all. It stays in the file and in Obsidian's index,
+and source mode and the File properties panel still show it.
+
 To use a gallery image as a Bases card cover, fall back to the property when a
 note has no ordinary image embed (here the property is called `gallery`):
 
