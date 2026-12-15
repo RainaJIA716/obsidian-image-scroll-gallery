@@ -18,7 +18,7 @@ export class PropertyHider {
 	) {}
 
 	start(): void {
-		this.attach(document);
+		this.attach(this.plugin.app.workspace.containerEl.ownerDocument);
 		this.plugin.registerEvent(
 			this.plugin.app.workspace.on("window-open", (win) => this.attach(win.doc)),
 		);

@@ -9,6 +9,7 @@ import {
 } from "./add";
 import { copyImage, revealImage } from "./copy";
 import { Lightbox, LightboxSlide } from "./lightbox";
+import { removeGalleryImage } from "./remove";
 import { enableReorder } from "./reorder";
 import { GallerySettings } from "./settings";
 
@@ -147,12 +148,15 @@ export function renderGallery(
 				});
 			}
 
-			tool("trash-2", "Remove from gallery", false, async () => {
-				// Nothing to follow after a removal - just hold the viewport still.
-				if (await edit((d) => void d.items.splice(index, 1))) {
-					new Notice("Removed from the gallery. The image file is still in your vault.");
-				}
+			const remove = tool("trash-2", "Remove from gallery", false, async () => {
+				const note = noteFile(app, el, ctx);
+				if (!note) return;
+				const current = resolve(app, r.item, note.path).file;
+				// Only trash the same file that this button was rendered for.
+				await removeGalleryImage(app, note, current === r.file ? current : null, settings.propertyName,
+					() => edit((d) => void d.items.splice(index, 1)));
 			});
+			remove.title = "Remove from gallery and trash the file if unused";
 			tool("chevron-right", "Move right", index === resolved.length - 1, () => move(index + 1));
 
 			enableReorder(strip, item, index, (from, to) => {

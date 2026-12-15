@@ -39,7 +39,7 @@ three ways to add images:
 | Reorder | Hover an image for ‹ › buttons, or drag it — on touch, press and hold first. The strip stays where it was and keeps the moved image in view |
 | Copy | The copy button puts the image on the clipboard as a bitmap, ready to paste into anything |
 | Show in Finder | The folder button opens the image's location in Finder or Explorer. Desktop only |
-| Remove | The bin button on the image. This drops the line from the gallery — **your image file is untouched** |
+| Remove | The bin button removes this gallery entry. If the image has no remaining references, it goes to the system trash where available, or the vault trash. |
 
 ## Gallery options
 

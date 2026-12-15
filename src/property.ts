@@ -74,6 +74,9 @@ function syncInEditor(cm: EditorView, key: string, next: string[]): boolean {
 	const insert = Object.keys(fm).length ? `---\n${stringifyYaml(fm)}---\n` : "";
 	cm.dispatch({
 		changes: { from: 0, to: info.exists ? info.contentStart : 0, insert },
+		// Live Preview can filter changes to the rendered Properties region.
+		// This range comes from the current editor text and is already validated.
+		filter: false,
 		annotations: Transaction.addToHistory.of(false),
 	});
 	return true;

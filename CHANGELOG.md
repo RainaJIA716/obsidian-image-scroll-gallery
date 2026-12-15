@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.0
+
+Removing the last reference from a gallery now moves the image file to the system trash, with the vault trash as a fallback.
+
+- Images with remaining references stay in the vault. The check includes note text, properties, other galleries, unsaved edits, Canvas and Bases. The image is also kept when its usage cannot be verified.
+- Clearing the final image also clears its automatically mirrored gallery property in Live Preview.
+
 ## 1.2.1
 
 Clears the store review for 1.2.0; no change in behaviour.
