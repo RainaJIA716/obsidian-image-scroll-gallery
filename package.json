@@ -1,6 +1,6 @@
 {
   "name": "image-scroll-gallery",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Render a group of images as one horizontal scrolling strip.",
   "main": "main.js",
   "scripts": {

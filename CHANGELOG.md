@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.1
+
+Clears the store review for 1.2.0; no change in behaviour.
+
+- The two property settings save through the plugin itself instead of
+  overriding `setControlValue`, an Obsidian 1.13 API the plugin's minimum
+  version (1.5.7) does not have.
+- Dropped an unneeded type assertion on the window object.
+
 ## 1.2.0
 
 The gallery property can now be hidden in notes, with no CSS snippet needed.

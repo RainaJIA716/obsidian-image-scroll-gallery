@@ -83,9 +83,6 @@ export default class ImageScrollGalleryPlugin extends Plugin {
 		this.propertyHider.refresh();
 	}
 
-	refreshPropertyHiding(): void {
-		this.propertyHider.refresh();
-	}
 }
 
 const NAMING_DESC =
@@ -140,22 +137,37 @@ class GallerySettingTab extends PluginSettingTab {
 			{
 				name: "Gallery images property",
 				desc: PROPERTY_DESC,
-				control: { type: "text", key: "propertyName", placeholder: "e.g. gallery" },
+				// Rendered by hand so the change goes through saveSettings(),
+				// which re-applies the hiding rule.
+				render: (setting) => this.addPropertyNameText(setting),
 			},
 			{
 				name: "Hide the property in notes",
 				desc: HIDE_DESC,
-				control: { type: "toggle", key: "hideProperty" },
+				render: (setting) => this.addHidePropertyToggle(setting),
 			},
 		];
 	}
 
-	/** 1.13+ writes control values itself; re-apply the hiding rule afterwards. */
-	async setControlValue(key: string, value: unknown): Promise<void> {
-		await super.setControlValue(key, value);
-		if (key === "propertyName" || key === "hideProperty") {
-			this.plugin.refreshPropertyHiding();
-		}
+	private addPropertyNameText(setting: Setting): void {
+		setting.addText((t) =>
+			t
+				.setPlaceholder("e.g. gallery")
+				.setValue(this.plugin.settings.propertyName)
+				.onChange(async (v) => {
+					this.plugin.settings.propertyName = v;
+					await this.plugin.saveSettings();
+				}),
+		);
+	}
+
+	private addHidePropertyToggle(setting: Setting): void {
+		setting.addToggle((t) =>
+			t.setValue(this.plugin.settings.hideProperty).onChange(async (v) => {
+				this.plugin.settings.hideProperty = v;
+				await this.plugin.saveSettings();
+			}),
+		);
 	}
 
 	display(): void {
@@ -230,28 +242,13 @@ class GallerySettingTab extends PluginSettingTab {
 				}),
 			);
 
-		new Setting(containerEl)
-			.setName("Gallery images property")
-			.setDesc(PROPERTY_DESC)
-			.addText((t) =>
-				t
-					.setPlaceholder("e.g. gallery")
-					.setValue(this.plugin.settings.propertyName)
-					.onChange(async (v) => {
-						this.plugin.settings.propertyName = v;
-						await this.plugin.saveSettings();
-					}),
-			);
+		this.addPropertyNameText(
+			new Setting(containerEl).setName("Gallery images property").setDesc(PROPERTY_DESC),
+		);
 
-		new Setting(containerEl)
-			.setName("Hide the property in notes")
-			.setDesc(HIDE_DESC)
-			.addToggle((t) =>
-				t.setValue(this.plugin.settings.hideProperty).onChange(async (v) => {
-					this.plugin.settings.hideProperty = v;
-					await this.plugin.saveSettings();
-				}),
-			);
+		this.addHidePropertyToggle(
+			new Setting(containerEl).setName("Hide the property in notes").setDesc(HIDE_DESC),
+		);
 
 		containerEl.createEl("p", {
 			cls: "setting-item-description",

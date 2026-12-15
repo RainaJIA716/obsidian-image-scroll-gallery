@@ -38,7 +38,7 @@ export class PropertyHider {
 
 	private attach(doc: Document): void {
 		if (this.sheets.has(doc)) return;
-		const win = doc.defaultView as (Window & typeof globalThis) | null;
+		const win = doc.defaultView;
 		if (!win || !("adoptedStyleSheets" in doc)) return;
 		// A sheet can only be adopted by the document whose window constructed it.
 		const sheet = new win.CSSStyleSheet();
